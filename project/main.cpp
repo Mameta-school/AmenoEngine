@@ -24,6 +24,7 @@
 #include "ModelLoader.h"
 #include "ParticleSystem.h"
 #include "SpriteCommon.h"
+#include "Sprite.h"
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
@@ -126,6 +127,9 @@ static void Run() {
 	SpriteCommon spriteCommon;
 	spriteCommon.Initialize(&dxCommon, &shaderCompiler);
 
+	Sprite* sprite = new Sprite();
+	sprite->Initialize(&spriteCommon);
+
 	// ---------- モデル(頂点バッファ) ----------
 	// 球体
 	ModelData sphereModelData = CreateSphereModel();
@@ -172,13 +176,13 @@ static void Run() {
 	ConstantBuffer<Material> material = CreateConstantBuffer<Material>(device);
 	material.data->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 	material.data->enableLighting = true;
-	material.data->uvTransform = MakeIdentity4x4();
+	material.data->uvTransform = MathUtility::MakeIdentity4x4();
 
 	// マテリアル(スプライト用)
 	ConstantBuffer<Material> materialSprite = CreateConstantBuffer<Material>(device);
 	materialSprite.data->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 	materialSprite.data->enableLighting = false;
-	materialSprite.data->uvTransform = MakeIdentity4x4();
+	materialSprite.data->uvTransform = MathUtility::MakeIdentity4x4();
 
 	// 平行光源
 	ConstantBuffer<DirectionalLight> directionalLight = CreateConstantBuffer<DirectionalLight>(device);
@@ -188,16 +192,16 @@ static void Run() {
 
 	// WVP行列
 	ConstantBuffer<TransformationMatrix> wvpSphere = CreateConstantBuffer<TransformationMatrix>(device);
-	wvpSphere.data->WVP = MakeIdentity4x4();
-	wvpSphere.data->World = MakeIdentity4x4();
+	wvpSphere.data->WVP = MathUtility::MakeIdentity4x4();
+	wvpSphere.data->World = MathUtility::MakeIdentity4x4();
 
 	ConstantBuffer<TransformationMatrix> wvpPlane = CreateConstantBuffer<TransformationMatrix>(device);
-	wvpPlane.data->WVP = MakeIdentity4x4();
-	wvpPlane.data->World = MakeIdentity4x4();
+	wvpPlane.data->WVP = MathUtility::MakeIdentity4x4();
+	wvpPlane.data->World = MathUtility::MakeIdentity4x4();
 
 	ConstantBuffer<TransformationMatrix> wvpSprite = CreateConstantBuffer<TransformationMatrix>(device);
-	wvpSprite.data->WVP = MakeIdentity4x4();
-	wvpSprite.data->World = MakeIdentity4x4();
+	wvpSprite.data->WVP = MathUtility::MakeIdentity4x4();
+	wvpSprite.data->World = MathUtility::MakeIdentity4x4();
 
 	// ---------- Transform / カメラ ----------
 	Transform transformSphere{ {0.5f, 0.5f, 0.5f}, {0.0f, 0.0f, 0.0f}, {-1.0f, 0.0f, 0.0f} };
@@ -209,9 +213,9 @@ static void Run() {
 	const float aspectRatio = float(WinApp::kClientWidth) / float(WinApp::kClientHeight);
 
 	// 通常カメラ
-	Matrix4x4 cameraMatrix = MakeAffineMatrix(cameraTransform.scale, cameraTransform.rotate, cameraTransform.translate);
-	Matrix4x4 viewMatrix = Inverse(cameraMatrix);
-	Matrix4x4 projectionMatrix = MakePerspectiveFovMatrix(0.45f, aspectRatio, 0.1f, 100.0f);
+	Matrix4x4 cameraMatrix = MathUtility::MakeAffineMatrix(cameraTransform.scale, cameraTransform.rotate, cameraTransform.translate);
+	Matrix4x4 viewMatrix = MathUtility::Inverse(cameraMatrix);
+	Matrix4x4 projectionMatrix = MathUtility::MakePerspectiveFovMatrix(0.45f, aspectRatio, 0.1f, 100.0f);
 
 	// デバッグカメラ
 	DebugCamera debugCamera;
@@ -219,10 +223,10 @@ static void Run() {
 	bool useDebugCamera = false;
 
 	// スプライト用
-	Matrix4x4 worldMatrixSprite = MakeAffineMatrix(transformSprite.scale, transformSprite.rotate, transformSprite.translate);
-	Matrix4x4 viewMatrixSprite = MakeIdentity4x4();
-	Matrix4x4 projectionMatrixSprite = MakeOrthographicMatrix(0.0f, 0.0f, float(WinApp::kClientWidth), float(WinApp::kClientHeight), 0.0f, 100.0f);
-	wvpSprite.data->WVP = Multiply(worldMatrixSprite, Multiply(viewMatrixSprite, projectionMatrixSprite));
+	Matrix4x4 worldMatrixSprite = MathUtility::MakeAffineMatrix(transformSprite.scale, transformSprite.rotate, transformSprite.translate);
+	Matrix4x4 viewMatrixSprite = MathUtility::MakeIdentity4x4();
+	Matrix4x4 projectionMatrixSprite = MathUtility::MakeOrthographicMatrix(0.0f, 0.0f, float(WinApp::kClientWidth), float(WinApp::kClientHeight), 0.0f, 100.0f);
+	wvpSprite.data->WVP = MathUtility::Multiply(worldMatrixSprite, MathUtility::Multiply(viewMatrixSprite, projectionMatrixSprite));
 	wvpSprite.data->World = worldMatrixSprite;
 
 	// ---------- テクスチャ ----------
@@ -271,24 +275,25 @@ static void Run() {
 		const Matrix4x4& proj = useDebugCamera ? debugCamera.GetProjectionMatrix() : projectionMatrix;
 
 		particleSystem.Update(view, proj);
+		sprite->Update();
 
 		// 球体の行列更新
-		Matrix4x4 worldMatrixSphere = MakeAffineMatrix(transformSphere.scale, transformSphere.rotate, transformSphere.translate);
-		wvpSphere.data->WVP = Multiply(worldMatrixSphere, Multiply(view, proj));
+		Matrix4x4 worldMatrixSphere = MathUtility::MakeAffineMatrix(transformSphere.scale, transformSphere.rotate, transformSphere.translate);
+		wvpSphere.data->WVP = MathUtility::Multiply(worldMatrixSphere, MathUtility::Multiply(view, proj));
 		wvpSphere.data->World = worldMatrixSphere;
 
 		// 平面の行列更新
-		Matrix4x4 worldMatrixPlane = MakeAffineMatrix(transformPlane.scale, transformPlane.rotate, transformPlane.translate);
-		wvpPlane.data->WVP = Multiply(worldMatrixPlane, Multiply(view, proj));
+		Matrix4x4 worldMatrixPlane = MathUtility::MakeAffineMatrix(transformPlane.scale, transformPlane.rotate, transformPlane.translate);
+		wvpPlane.data->WVP = MathUtility::Multiply(worldMatrixPlane, MathUtility::Multiply(view, proj));
 		wvpPlane.data->World = worldMatrixPlane;
 
 		// スプライトの更新
-		worldMatrixSprite = MakeAffineMatrix(transformSprite.scale, transformSprite.rotate, transformSprite.translate);
-		wvpSprite.data->WVP = Multiply(worldMatrixSprite, Multiply(viewMatrixSprite, projectionMatrixSprite));
+		worldMatrixSprite = MathUtility::MakeAffineMatrix(transformSprite.scale, transformSprite.rotate, transformSprite.translate);
+		wvpSprite.data->WVP = MathUtility::Multiply(worldMatrixSprite, MathUtility::Multiply(viewMatrixSprite, projectionMatrixSprite));
 		wvpSprite.data->World = worldMatrixSprite;
 
 		// UVTransformの更新
-		Matrix4x4 uvTransformMatrix = MakeAffineMatrix(uvTransformSprite.scale, uvTransformSprite.rotate, uvTransformSprite.translate);
+		Matrix4x4 uvTransformMatrix = MathUtility::MakeAffineMatrix(uvTransformSprite.scale, uvTransformSprite.rotate, uvTransformSprite.translate);
 		materialSprite.data->uvTransform = uvTransformMatrix;
 
 #ifdef USE_IMGUI
@@ -375,21 +380,19 @@ static void Run() {
 		//commandList->IASetVertexBuffers(0, 1, &planeVB.view);
 		//commandList->DrawInstanced(planeVB.vertexCount, 1, 0, 0);
 
-		// ------------------------------------------
-		//  スプライト (Sprite) の描画
-		// ------------------------------------------
-		//commandList->SetGraphicsRootDescriptorTable(kRootParamTexture, textureUvChecker.srvHandleGPU);
-		//commandList->SetGraphicsRootConstantBufferView(kRootParamMaterial, materialSprite.GetGPUAddress());
-		//commandList->IASetVertexBuffers(0, 1, &spriteVB.view);
-		//commandList->SetGraphicsRootConstantBufferView(kRootParamTransformation, wvpSprite.GetGPUAddress());
-		//commandList->IASetIndexBuffer(&indexBufferViewSprite);
-		//commandList->DrawIndexedInstanced(6, 1, 0, 0, 0);
-
 		particleSystem.Draw(
 			static_cast<BlendMode>(currentBlendMode),
 			material.GetGPUAddress(),
 			directionalLight.GetGPUAddress(),
-			useMonsterBall ? textureMonsterBall.srvHandleGPU : textureUvChecker.srvHandleGPU);
+			useMonsterBall ? textureMonsterBall.srvHandleGPU : textureUvChecker.srvHandleGPU
+		);
+
+		// ------------------------------------------
+		//  スプライト (Sprite) の描画
+		// ------------------------------------------
+		spriteCommon.CommonDrawSetting();
+		commandList->SetGraphicsRootConstantBufferView(kRootParamDirectionalLight, directionalLight.GetGPUAddress());
+		sprite->Draw(textureUvChecker.srvHandleGPU);
 
 		// ImGuiの描画コマンドを積む
 		imGui.Draw(commandList);
@@ -406,6 +409,7 @@ static void Run() {
 	dxCommon.Finalize();
 	winApp.Finalize();
 
+	delete sprite;
 	delete input;
 	input = nullptr;
 }

@@ -19,8 +19,8 @@ void ParticleSystem::Initialize(DirectXCommon* dxCommon, ShaderCompiler* shaderC
 	instancingResource_ = CreateBufferResource(device, sizeof(ParticleForGPU) * kNumMaxInstance);
 	instancingResource_->Map(0, nullptr, reinterpret_cast<void**>(&instancingData_));
 	for (uint32_t i = 0; i < kNumMaxInstance; ++i) {
-		instancingData_[i].WVP = MakeIdentity4x4();
-		instancingData_[i].World = MakeIdentity4x4();
+		instancingData_[i].WVP = MathUtility::MakeIdentity4x4();
+		instancingData_[i].World = MathUtility::MakeIdentity4x4();
 		instancingData_[i].color = { 1.0f, 1.0f, 1.0f, 1.0f };
 	}
 
@@ -46,7 +46,7 @@ void ParticleSystem::Initialize(DirectXCommon* dxCommon, ShaderCompiler* shaderC
 
 void ParticleSystem::Update(const Matrix4x4& view, const Matrix4x4& proj) {
 	const float kDeltaTime = 1.0f / 60.0f;	// FPS固定
-	Matrix4x4 viewProjectionMatrix = Multiply(view, proj);
+	Matrix4x4 viewProjectionMatrix = MathUtility::Multiply(view, proj);
 
 	for (uint32_t i = 0; i < kNumMaxInstance; ++i) {
 		Particle& p = particles_[i];
@@ -63,8 +63,8 @@ void ParticleSystem::Update(const Matrix4x4& view, const Matrix4x4& proj) {
 		}
 
 		// GPU用バッファへ書き込む
-		Matrix4x4 world = MakeAffineMatrix(p.transform.scale, p.transform.rotate, p.transform.translate);
-		instancingData_[i].WVP = Multiply(world, viewProjectionMatrix);
+		Matrix4x4 world = MathUtility::MakeAffineMatrix(p.transform.scale, p.transform.rotate, p.transform.translate);
+		instancingData_[i].WVP = MathUtility::Multiply(world, viewProjectionMatrix);
 		instancingData_[i].World = world;
 		instancingData_[i].color = p.color;
 	}

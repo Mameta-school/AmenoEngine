@@ -3,15 +3,15 @@
 
 void DebugCamera::Initialize(float aspectRatio) {
 	// 射影行列の生成
-	projectionMatrix_ = MakePerspectiveFovMatrix(0.45f, aspectRatio, 0.1f, 1000.0f);
+	projectionMatrix_ = MathUtility::MakePerspectiveFovMatrix(0.45f, aspectRatio, 0.1f, 1000.0f);
 
 	// 累積回転行列を単位行列で初期化
-	matRot_ = MakeIdentity4x4();
+	matRot_ = MathUtility::MakeIdentity4x4();
 
 	// ビュー行列の初期生成
-	Matrix4x4 translateMatrix = MakeAffineMatrix({ 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, translation_);
-	Matrix4x4 cameraMatrix = Multiply(matRot_, translateMatrix);
-	viewMatrix_ = Inverse(cameraMatrix);
+	Matrix4x4 translateMatrix = MathUtility::MakeAffineMatrix({ 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, translation_);
+	Matrix4x4 cameraMatrix = MathUtility::Multiply(matRot_, translateMatrix);
+	viewMatrix_ = MathUtility::Inverse(cameraMatrix);
 }
 
 void DebugCamera::Update(const unsigned char* key) {
@@ -36,10 +36,10 @@ void DebugCamera::Update(const unsigned char* key) {
 		rotateAmount.y += rotateSpeed;
 	}
 
-	Matrix4x4 matRotDelta = MakeAffineMatrix({ 1.0f, 1.0f, 1.0f }, rotateAmount, { 0.0f, 0.0f, 0.0f });
+	Matrix4x4 matRotDelta = MathUtility::MakeAffineMatrix({ 1.0f, 1.0f, 1.0f }, rotateAmount, { 0.0f, 0.0f, 0.0f });
 
 	// 累積回転行列の更新
-	matRot_ = Multiply(matRotDelta, matRot_);
+	matRot_ = MathUtility::Multiply(matRotDelta, matRot_);
 
 	// 移動操作
 	const float moveSpeed = 0.5f;
@@ -80,7 +80,7 @@ void DebugCamera::Update(const unsigned char* key) {
 	translation_.z += worldMove.z;
 
 	// ビュー行列の更新
-	Matrix4x4 translateMatrix = MakeAffineMatrix({ 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, translation_);
-	Matrix4x4 cameraMatrix = Multiply(matRot_, translateMatrix);
-	viewMatrix_ = Inverse(cameraMatrix);
+	Matrix4x4 translateMatrix = MathUtility::MakeAffineMatrix({ 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, translation_);
+	Matrix4x4 cameraMatrix = MathUtility::Multiply(matRot_, translateMatrix);
+	viewMatrix_ = MathUtility::Inverse(cameraMatrix);
 }

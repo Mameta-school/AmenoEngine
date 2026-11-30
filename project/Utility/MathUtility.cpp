@@ -1,6 +1,8 @@
 #include "MathUtility.h"
 #include <cmath>
 
+namespace MathUtility{
+
 Matrix4x4 MakeIdentity4x4() {
 	Matrix4x4 result{};
 	result.m[0][0] = 1.0f;
@@ -107,4 +109,5 @@ Matrix4x4 MakeOrthographicMatrix(float left, float top, float right, float botto
 	result.m[3][2] = -nearClip / (farClip - nearClip);
 	result.m[3][3] = 1.0f;
 	return result;
+}
 }
