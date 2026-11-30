@@ -2,6 +2,7 @@
 #include <cassert>
 #include <cstdint>
 #include <string>
+#include <vector>
 #include <strsafe.h>
 #include <wrl.h>
 
@@ -127,8 +128,19 @@ static void Run() {
 	SpriteCommon spriteCommon;
 	spriteCommon.Initialize(&dxCommon, &shaderCompiler);
 
-	Sprite* sprite = new Sprite();
-	sprite->Initialize(&spriteCommon);
+	// ---------- スプライト(複数枚) ----------
+	const uint32_t kNumSprites = 5;
+	std::vector<Sprite*> sprites;
+	for (uint32_t i = 0; i < kNumSprites; ++i) {
+		Sprite* newSprite = new Sprite();
+		newSprite->Initialize(&spriteCommon);
+		// 1枚ずつ設定を変える
+		newSprite->SetSize({ 128.0f, 128.0f });
+		newSprite->SetPosition({ 20.0f + i * 150.0f, 20.0f });
+		newSprite->SetRotation(i * 0.2f);
+		newSprite->SetColor({ 1.0f - i * 0.2f, 0.5f + i * 0.1f, 1.0f, 1.0f });
+		sprites.push_back(newSprite);
+	}
 
 	// ---------- モデル(頂点バッファ) ----------
 	// 球体
@@ -140,49 +152,13 @@ static void Run() {
 	// フェンス
 	ModelData fenceModelData = LoadObjFile("resources", "fence.obj");
 	VertexBuffer fenceVB = CreateVertexBuffer(device, fenceModelData.vertices);
-	
-	// スプライト
-	std::vector<VertexData> spriteVertices(4);
-	spriteVertices[0].position = { 0.0f, 360.0f, 0.0f, 1.0f };
-	spriteVertices[0].texcoord = { 0.0f, 1.0f };
-	spriteVertices[0].normal = { 0.0f, 0.0f, -1.0f };
-	spriteVertices[1].position = { 0.0f, 0.0f, 0.0f, 1.0f };
-	spriteVertices[1].texcoord = { 0.0f, 0.0f };
-	spriteVertices[1].normal = { 0.0f, 0.0f, -1.0f };
-	spriteVertices[2].position = { 640.0f, 360.0f, 0.0f, 1.0f };
-	spriteVertices[2].texcoord = { 1.0f, 1.0f };
-	spriteVertices[2].normal = { 0.0f, 0.0f, -1.0f };
-	spriteVertices[3].position = { 640.0f, 0.0f, 0.0f, 1.0f };
-	spriteVertices[3].texcoord = { 1.0f, 0.0f };
-	spriteVertices[3].normal = { 0.0f, 0.0f, -1.0f };
-	VertexBuffer spriteVB = CreateVertexBuffer(device, spriteVertices);
-
-	Microsoft::WRL::ComPtr<ID3D12Resource> indexResourceSprite = CreateBufferResource(device, sizeof(uint32_t) * 6);
-	D3D12_INDEX_BUFFER_VIEW indexBufferViewSprite{};
-	indexBufferViewSprite.BufferLocation = indexResourceSprite->GetGPUVirtualAddress();
-	indexBufferViewSprite.SizeInBytes = sizeof(uint32_t) * 6;
-	indexBufferViewSprite.Format = DXGI_FORMAT_R32_UINT;
-	uint32_t* indexDataSprite = nullptr;
-	indexResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&indexDataSprite));
-	indexDataSprite[0] = 0;
-	indexDataSprite[1] = 1;
-	indexDataSprite[2] = 2;
-	indexDataSprite[3] = 1;
-	indexDataSprite[4] = 3;
-	indexDataSprite[5] = 2;
 
 	// ---------- 定数バッファ ----------
-	// マテリアル(球・平面用)
+	// マテリアル(球・平面・パーティクル用)
 	ConstantBuffer<Material> material = CreateConstantBuffer<Material>(device);
 	material.data->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 	material.data->enableLighting = true;
 	material.data->uvTransform = MathUtility::MakeIdentity4x4();
-
-	// マテリアル(スプライト用)
-	ConstantBuffer<Material> materialSprite = CreateConstantBuffer<Material>(device);
-	materialSprite.data->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
-	materialSprite.data->enableLighting = false;
-	materialSprite.data->uvTransform = MathUtility::MakeIdentity4x4();
 
 	// 平行光源
 	ConstantBuffer<DirectionalLight> directionalLight = CreateConstantBuffer<DirectionalLight>(device);
@@ -199,16 +175,10 @@ static void Run() {
 	wvpPlane.data->WVP = MathUtility::MakeIdentity4x4();
 	wvpPlane.data->World = MathUtility::MakeIdentity4x4();
 
-	ConstantBuffer<TransformationMatrix> wvpSprite = CreateConstantBuffer<TransformationMatrix>(device);
-	wvpSprite.data->WVP = MathUtility::MakeIdentity4x4();
-	wvpSprite.data->World = MathUtility::MakeIdentity4x4();
-
 	// ---------- Transform / カメラ ----------
 	Transform transformSphere{ {0.5f, 0.5f, 0.5f}, {0.0f, 0.0f, 0.0f}, {-1.0f, 0.0f, 0.0f} };
 	Transform transformPlane{ {0.5f, 0.5f, 0.5f}, {0.0f, 3.141592f, 0.0f}, { 1.0f, 0.0f, 0.0f} };
-	Transform transformSprite{ {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f} };
 	Transform cameraTransform{ {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -5.0f} };
-	Transform uvTransformSprite{ {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f} };
 
 	const float aspectRatio = float(WinApp::kClientWidth) / float(WinApp::kClientHeight);
 
@@ -222,15 +192,11 @@ static void Run() {
 	debugCamera.Initialize(aspectRatio);
 	bool useDebugCamera = false;
 
-	// スプライト用
-	Matrix4x4 worldMatrixSprite = MathUtility::MakeAffineMatrix(transformSprite.scale, transformSprite.rotate, transformSprite.translate);
-	Matrix4x4 viewMatrixSprite = MathUtility::MakeIdentity4x4();
-	Matrix4x4 projectionMatrixSprite = MathUtility::MakeOrthographicMatrix(0.0f, 0.0f, float(WinApp::kClientWidth), float(WinApp::kClientHeight), 0.0f, 100.0f);
-	wvpSprite.data->WVP = MathUtility::Multiply(worldMatrixSprite, MathUtility::Multiply(viewMatrixSprite, projectionMatrixSprite));
-	wvpSprite.data->World = worldMatrixSprite;
+	// ImGuiで選ぶスプライトの番号
+	int selectedSprite = 0;
 
 	// ---------- テクスチャ ----------
-	// SRVヒープの0番はImGuiが使うので、1番・2番を使う
+	// SRVヒープの0番はImGui、3番はParticleSystemが使うので、1番・2番を使う
 	Texture textureUvChecker = LoadTextureAndCreateSRV(dxCommon, "resources/uvChecker.png", 1);
 	Texture textureMonsterBall = LoadTextureAndCreateSRV(dxCommon, "resources/monsterBall.png", 2);
 	// 転送コマンドを実行して完了を待つ
@@ -259,7 +225,7 @@ static void Run() {
 		// ---------- 更新処理 ----------
 		input->Update();
 
-		// 数字の0キーが押されていたら
+		// 数字の0キーを押した瞬間
 		if (input->TriggerKey(DIK_0)) {
 			OutputDebugStringA("HIT 0\n");
 		}
@@ -271,11 +237,18 @@ static void Run() {
 
 		// デバッグカメラの更新
 		debugCamera.Update(input->GetKeys());
-		const Matrix4x4& view = useDebugCamera ? debugCamera.GetViewMatrix() : viewMatrix;
-		const Matrix4x4& proj = useDebugCamera ? debugCamera.GetProjectionMatrix() : projectionMatrix;
+		Matrix4x4 view = viewMatrix;
+		Matrix4x4 proj = projectionMatrix;
+		if (useDebugCamera) {
+			view = debugCamera.GetViewMatrix();
+			proj = debugCamera.GetProjectionMatrix();
+		}
 
+		// パーティクルとスプライトの更新
 		particleSystem.Update(view, proj);
-		sprite->Update();
+		for (Sprite* s : sprites) {
+			s->Update();
+		}
 
 		// 球体の行列更新
 		Matrix4x4 worldMatrixSphere = MathUtility::MakeAffineMatrix(transformSphere.scale, transformSphere.rotate, transformSphere.translate);
@@ -287,28 +260,43 @@ static void Run() {
 		wvpPlane.data->WVP = MathUtility::Multiply(worldMatrixPlane, MathUtility::Multiply(view, proj));
 		wvpPlane.data->World = worldMatrixPlane;
 
-		// スプライトの更新
-		worldMatrixSprite = MathUtility::MakeAffineMatrix(transformSprite.scale, transformSprite.rotate, transformSprite.translate);
-		wvpSprite.data->WVP = MathUtility::Multiply(worldMatrixSprite, MathUtility::Multiply(viewMatrixSprite, projectionMatrixSprite));
-		wvpSprite.data->World = worldMatrixSprite;
-
-		// UVTransformの更新
-		Matrix4x4 uvTransformMatrix = MathUtility::MakeAffineMatrix(uvTransformSprite.scale, uvTransformSprite.rotate, uvTransformSprite.translate);
-		materialSprite.data->uvTransform = uvTransformMatrix;
-
 #ifdef USE_IMGUI
 		ImGui::Begin("Settings");
 		if (ImGui::CollapsingHeader("Camera")) {
 			ImGui::Checkbox("DebugCamera (Arrow/WASD/QE)", &useDebugCamera);
 		}
 
-		if (ImGui::CollapsingHeader("Sphere Transform", ImGuiTreeNodeFlags_DefaultOpen)) {
+		// ---------- Sprite ----------
+		if (ImGui::CollapsingHeader("Sprite", ImGuiTreeNodeFlags_DefaultOpen)) {
+			// 編集するスプライトを選ぶ
+			ImGui::SliderInt("Index##Sprite", &selectedSprite, 0, int(kNumSprites) - 1);
+			Sprite* target = sprites[selectedSprite];
+
+			// getterで今の値を取り出して、ImGuiで編集して、setterで戻す
+			Vector2 spritePosition = target->GetPosition();
+			ImGui::DragFloat2("Position##Sprite", &spritePosition.x, 1.0f);
+			target->SetPosition(spritePosition);
+
+			float spriteRotation = target->GetRotation();
+			ImGui::DragFloat("Rotation##Sprite", &spriteRotation, 0.01f);
+			target->SetRotation(spriteRotation);
+
+			Vector4 spriteColor = target->GetColor();
+			ImGui::ColorEdit4("Color##Sprite", &spriteColor.x);
+			target->SetColor(spriteColor);
+
+			Vector2 spriteSize = target->GetSize();
+			ImGui::DragFloat2("Size##Sprite", &spriteSize.x, 1.0f);
+			target->SetSize(spriteSize);
+		}
+
+		if (ImGui::CollapsingHeader("Sphere Transform")) {
 			ImGui::DragFloat3("Scale##Sphere", &transformSphere.scale.x, 0.01f);
 			ImGui::DragFloat3("Translate##Sphere", &transformSphere.translate.x, 0.01f);
 			ImGui::DragFloat3("Rotate##Sphere", &transformSphere.rotate.x, 0.01f);
 		}
 
-		if (ImGui::CollapsingHeader("Plane Transform", ImGuiTreeNodeFlags_DefaultOpen)) {
+		if (ImGui::CollapsingHeader("Plane Transform")) {
 			ImGui::DragFloat3("Scale##Plane", &transformPlane.scale.x, 0.01f);
 			ImGui::DragFloat3("Translate##Plane", &transformPlane.translate.x, 0.01f);
 			ImGui::DragFloat3("Rotate##Plane", &transformPlane.rotate.x, 0.01f);
@@ -326,7 +314,7 @@ static void Run() {
 			ImGui::Combo("BlendMode", &currentBlendMode, blendItems, IM_ARRAYSIZE(blendItems));
 		}
 
-		if (ImGui::CollapsingHeader("Light", ImGuiTreeNodeFlags_DefaultOpen)) {
+		if (ImGui::CollapsingHeader("Light")) {
 			ImGui::ColorEdit3("LightColor", &directionalLight.data->color.x);
 			if (ImGui::DragFloat3("LightDirection", &directionalLight.data->direction.x, 0.01f, -1.0f, 1.0f)) {
 				// 入力された値を単位ベクトルに正規化する
@@ -342,7 +330,11 @@ static void Run() {
 		}
 
 		if (ImGui::CollapsingHeader("Texture")) {
-			int textureIndex = useMonsterBall ? 1 : 0;
+			// パーティクルに使うテクスチャを選ぶ
+			int textureIndex = 0;
+			if (useMonsterBall) {
+				textureIndex = 1;
+			}
 			ImGui::RadioButton("resources/uvChecker.png", &textureIndex, 0);
 			ImGui::RadioButton("resources/monsterBall.png", &textureIndex, 1);
 			useMonsterBall = (textureIndex == 1);
@@ -354,7 +346,11 @@ static void Run() {
 		// ---------- 描画処理 ----------
 		dxCommon.PreDraw();
 
-		spriteCommon.CommonDrawSetting();
+		// パーティクルに使うテクスチャを決める
+		D3D12_GPU_DESCRIPTOR_HANDLE particleTexture = textureUvChecker.srvHandleGPU;
+		if (useMonsterBall) {
+			particleTexture = textureMonsterBall.srvHandleGPU;
+		}
 
 		// RootSignature と PSOを設定
 		pipeline.SetPipeline(commandList, static_cast<BlendMode>(currentBlendMode));
@@ -363,8 +359,7 @@ static void Run() {
 		// マテリアル / 平行光源 / テクスチャ
 		commandList->SetGraphicsRootConstantBufferView(kRootParamMaterial, material.GetGPUAddress());
 		commandList->SetGraphicsRootConstantBufferView(kRootParamDirectionalLight, directionalLight.GetGPUAddress());
-		commandList->SetGraphicsRootDescriptorTable(kRootParamTexture,
-			useMonsterBall ? textureMonsterBall.srvHandleGPU : textureUvChecker.srvHandleGPU);
+		commandList->SetGraphicsRootDescriptorTable(kRootParamTexture, particleTexture);
 
 		// ------------------------------------------
 		//  球体 (Sphere) の描画
@@ -380,11 +375,14 @@ static void Run() {
 		//commandList->IASetVertexBuffers(0, 1, &planeVB.view);
 		//commandList->DrawInstanced(planeVB.vertexCount, 1, 0, 0);
 
+		// ------------------------------------------
+		//  パーティクル (Particle) の描画
+		// ------------------------------------------
 		particleSystem.Draw(
 			static_cast<BlendMode>(currentBlendMode),
 			material.GetGPUAddress(),
 			directionalLight.GetGPUAddress(),
-			useMonsterBall ? textureMonsterBall.srvHandleGPU : textureUvChecker.srvHandleGPU
+			particleTexture
 		);
 
 		// ------------------------------------------
@@ -392,7 +390,14 @@ static void Run() {
 		// ------------------------------------------
 		spriteCommon.CommonDrawSetting();
 		commandList->SetGraphicsRootConstantBufferView(kRootParamDirectionalLight, directionalLight.GetGPUAddress());
-		sprite->Draw(textureUvChecker.srvHandleGPU);
+		for (uint32_t i = 0; i < kNumSprites; ++i) {
+			if (i % 2 == 0) {
+				sprites[i]->Draw(textureUvChecker.srvHandleGPU);
+			}
+			else {
+				sprites[i]->Draw(textureMonsterBall.srvHandleGPU);
+			}
+		}
 
 		// ImGuiの描画コマンドを積む
 		imGui.Draw(commandList);
@@ -409,7 +414,10 @@ static void Run() {
 	dxCommon.Finalize();
 	winApp.Finalize();
 
-	delete sprite;
+	for (Sprite* s : sprites) {
+		delete s;
+	}
+	sprites.clear();
 	delete input;
 	input = nullptr;
 }
@@ -424,7 +432,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	SetUnhandledExceptionFilter(ExportDump);
 	Logger::Initialize();
 
-	// ComPtrなどはRun()を抜けるときに解放される(CoUninitializeより前)
 	Run();
 
 	CoUninitialize();

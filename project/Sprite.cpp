@@ -63,17 +63,18 @@ void Sprite::CreateTransformationMatrixData() {
 }
 
 void Sprite::Update() {
-	// 頂点リソースにデータを書き込む
-	vertexData_[0].position = { 0.0f, 360.0f, 0.0f, 1.0f };
+	// ---------- 表示サイズを頂点に反映する ----------
+	// 左上を原点(0,0)として、右下が size_ になる四角形
+	vertexData_[0].position = { 0.0f, size_.y, 0.0f, 1.0f };	// 左下
 	vertexData_[0].texcoord = { 0.0f, 1.0f };
 	vertexData_[0].normal = { 0.0f, 0.0f, -1.0f };
-	vertexData_[1].position = { 0.0f, 0.0f, 0.0f, 1.0f };
+	vertexData_[1].position = { 0.0f, 0.0f, 0.0f, 1.0f };		// 左上
 	vertexData_[1].texcoord = { 0.0f, 0.0f };
 	vertexData_[1].normal = { 0.0f, 0.0f, -1.0f };
-	vertexData_[2].position = { 640.0f, 360.0f, 0.0f, 1.0f };
+	vertexData_[2].position = { size_.x, size_.y, 0.0f, 1.0f };	// 右下
 	vertexData_[2].texcoord = { 1.0f, 1.0f };
 	vertexData_[2].normal = { 0.0f, 0.0f, -1.0f };
-	vertexData_[3].position = { 640.0f, 0.0f, 0.0f, 1.0f };
+	vertexData_[3].position = { size_.x, 0.0f, 0.0f, 1.0f };	// 右上
 	vertexData_[3].texcoord = { 1.0f, 0.0f };
 	vertexData_[3].normal = { 0.0f, 0.0f, -1.0f };
 
@@ -85,8 +86,13 @@ void Sprite::Update() {
 	indexData_[4] = 3;
 	indexData_[5] = 2;
 
-	// Transform情報を作る(今はここで作る。あとでメンバにする)
-	Transform transform{ {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f} };
+	// ---------- 座標・回転角を行列に反映する ----------
+	// Transform情報を作る(座標と回転角はメンバ変数から)
+	Transform transform;
+	transform.scale = { 1.0f, 1.0f, 1.0f };
+	transform.rotate = { 0.0f, 0.0f, rotation_ };
+	transform.translate = { position_.x, position_.y, 0.0f };
+
 	// TransformからWorldMatrixを作る
 	Matrix4x4 worldMatrix = MathUtility::MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
 	// ViewMatrixを作って単位行列を代入
@@ -97,6 +103,8 @@ void Sprite::Update() {
 
 	transformationMatrixData_->WVP = MathUtility::Multiply(worldMatrix, MathUtility::Multiply(viewMatrix, projectionMatrix));
 	transformationMatrixData_->World = worldMatrix;
+
+	// 色は SetColor で materialData_->color に直接書き込まれているので、ここでの処理は不要
 }
 
 void Sprite::Draw(D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandle) {
