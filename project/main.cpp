@@ -26,6 +26,7 @@
 #include "ParticleSystem.h"
 #include "SpriteCommon.h"
 #include "Sprite.h"
+#include "TextureManager.h"
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
@@ -68,35 +69,6 @@ static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception) {
 }
 
 // ===============================================
-//  テクスチャ(読み込み + SRV作成)
-// ===============================================
-struct Texture {
-	Microsoft::WRL::ComPtr<ID3D12Resource> resource;
-	Microsoft::WRL::ComPtr<ID3D12Resource> intermediate;
-	D3D12_GPU_DESCRIPTOR_HANDLE srvHandleGPU{};
-};
-
-// 画像を読んで転送し、SRVヒープの srvIndex 番目にSRVを作る
-Texture LoadTextureAndCreateSRV(DirectXCommon& dxCommon, const std::string& filePath, uint32_t srvIndex) {
-	Texture texture;
-	DirectX::ScratchImage mipImages = LoadTexture(filePath);
-	const DirectX::TexMetadata& metadata = mipImages.GetMetadata();
-	texture.resource = CreateTextureResource(dxCommon.GetDevice(), metadata);
-	texture.intermediate = UploadTextureData(texture.resource.Get(), mipImages, dxCommon.GetDevice(), dxCommon.GetCommandList());
-
-	// metaDataを基にSRVの設定
-	D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
-	srvDesc.Format = metadata.format;
-	srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-	srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
-	srvDesc.Texture2D.MipLevels = UINT(metadata.mipLevels);
-
-	dxCommon.GetDevice()->CreateShaderResourceView(texture.resource.Get(), &srvDesc, dxCommon.GetSrvCPUHandle(srvIndex));
-	texture.srvHandleGPU = dxCommon.GetSrvGPUHandle(srvIndex);
-	return texture;
-}
-
-// ===============================================
 //  本体
 // ===============================================
 static void Run() {
@@ -127,20 +99,6 @@ static void Run() {
 
 	SpriteCommon spriteCommon;
 	spriteCommon.Initialize(&dxCommon, &shaderCompiler);
-
-	// ---------- スプライト(複数枚) ----------
-	const uint32_t kNumSprites = 5;
-	std::vector<Sprite*> sprites;
-	for (uint32_t i = 0; i < kNumSprites; ++i) {
-		Sprite* newSprite = new Sprite();
-		newSprite->Initialize(&spriteCommon);
-		// 1枚ずつ設定を変える
-		newSprite->SetSize({ 128.0f, 128.0f });
-		newSprite->SetPosition({ 20.0f + i * 150.0f, 20.0f });
-		newSprite->SetRotation(i * 0.2f);
-		newSprite->SetColor({ 1.0f - i * 0.2f, 0.5f + i * 0.1f, 1.0f, 1.0f });
-		sprites.push_back(newSprite);
-	}
 
 	// ---------- モデル(頂点バッファ) ----------
 	// 球体
@@ -196,11 +154,30 @@ static void Run() {
 	int selectedSprite = 0;
 
 	// ---------- テクスチャ ----------
-	// SRVヒープの0番はImGui、3番はParticleSystemが使うので、1番・2番を使う
-	Texture textureUvChecker = LoadTextureAndCreateSRV(dxCommon, "resources/uvChecker.png", 1);
-	Texture textureMonsterBall = LoadTextureAndCreateSRV(dxCommon, "resources/monsterBall.png", 2);
-	// 転送コマンドを実行して完了を待つ
-	dxCommon.ExecuteCommandsAndWait();
+	// SRVヒープの0番はImGui、3番はParticleSystemが使うので、4番から使う
+	TextureManager* textureManager = new TextureManager();
+	textureManager->Initialize(&dxCommon, 4);
+	// 読み込むとテクスチャ番号が返ってくる(同じ画像を2回読んでも、同じ番号が返る)
+	uint32_t uvCheckerIndex = textureManager->Load("resources/uvChecker.png");
+	uint32_t monsterBallIndex = textureManager->Load("resources/monsterBall.png");
+
+	// ---------- スプライト(複数枚) ----------
+	const uint32_t kNumSprites = 6;
+	std::vector<Sprite*> sprites;
+	for (uint32_t i = 0; i < kNumSprites; ++i) {
+		// 偶数番はuvChecker、奇数番はmonsterBall(1枚ごとにテクスチャを指定する)
+		uint32_t textureIndex = uvCheckerIndex;
+		if (i % 2 == 1) {
+			textureIndex = monsterBallIndex;
+		}
+
+		Sprite* newSprite = new Sprite();
+		newSprite->Initialize(&spriteCommon, textureManager, textureIndex);
+		// 1枚ずつ設定を変える
+		newSprite->SetSize({ 128.0f, 128.0f });
+		newSprite->SetPosition({ 20.0f + i * 150.0f, 20.0f });
+		sprites.push_back(newSprite);
+	}
 
 	bool useMonsterBall = false;
 	int currentBlendMode = kBlendModeNormal;
@@ -347,9 +324,9 @@ static void Run() {
 		dxCommon.PreDraw();
 
 		// パーティクルに使うテクスチャを決める
-		D3D12_GPU_DESCRIPTOR_HANDLE particleTexture = textureUvChecker.srvHandleGPU;
+		D3D12_GPU_DESCRIPTOR_HANDLE particleTexture = textureManager->GetSrvHandleGPU(uvCheckerIndex);
 		if (useMonsterBall) {
-			particleTexture = textureMonsterBall.srvHandleGPU;
+			particleTexture = textureManager->GetSrvHandleGPU(monsterBallIndex);
 		}
 
 		// RootSignature と PSOを設定
@@ -390,13 +367,8 @@ static void Run() {
 		// ------------------------------------------
 		spriteCommon.CommonDrawSetting();
 		commandList->SetGraphicsRootConstantBufferView(kRootParamDirectionalLight, directionalLight.GetGPUAddress());
-		for (uint32_t i = 0; i < kNumSprites; ++i) {
-			if (i % 2 == 0) {
-				sprites[i]->Draw(textureUvChecker.srvHandleGPU);
-			}
-			else {
-				sprites[i]->Draw(textureMonsterBall.srvHandleGPU);
-			}
+		for (Sprite* s : sprites) {
+			s->Draw();
 		}
 
 		// ImGuiの描画コマンドを積む
@@ -418,6 +390,7 @@ static void Run() {
 		delete s;
 	}
 	sprites.clear();
+	delete textureManager;
 	delete input;
 	input = nullptr;
 }
@@ -432,6 +405,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	SetUnhandledExceptionFilter(ExportDump);
 	Logger::Initialize();
 
+	// ComPtrなどはRun()を抜けるときに解放される(CoUninitializeより前)
 	Run();
 
 	CoUninitialize();

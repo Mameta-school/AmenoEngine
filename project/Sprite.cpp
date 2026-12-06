@@ -1,13 +1,17 @@
 #include "Sprite.h"
 #include "SpriteCommon.h"
+#include "TextureManager.h"
 #include "ResourceUtility.h"
 #include "GraphicsPipeline.h"
 #include "WinApp.h"
 #include <cassert>
 
-void Sprite::Initialize(SpriteCommon* spriteCommon) {
+void Sprite::Initialize(SpriteCommon* spriteCommon, TextureManager* textureManager, uint32_t textureIndex) {
 	assert(spriteCommon);
+	assert(textureManager);
 	this->spriteCommon_ = spriteCommon;
+	this->textureManager_ = textureManager;
+	this->textureIndex_ = textureIndex;
 
 	CreateVertexData();
 	CreateMaterialData();
@@ -107,7 +111,7 @@ void Sprite::Update() {
 	// 色は SetColor で materialData_->color に直接書き込まれているので、ここでの処理は不要
 }
 
-void Sprite::Draw(D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandle) {
+void Sprite::Draw() {
 	ID3D12GraphicsCommandList* commandList = spriteCommon_->GetDxCommon()->GetCommandList();
 
 	// VertexBufferViewを設定
@@ -120,8 +124,8 @@ void Sprite::Draw(D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandle) {
 	// 座標変換行列CBufferの場所を設定
 	commandList->SetGraphicsRootConstantBufferView(kRootParamTransformation, transformationMatrixResource_->GetGPUVirtualAddress());
 
-	// SRVのDescriptorTableの先頭を設定
-	commandList->SetGraphicsRootDescriptorTable(kRootParamTexture, textureSrvHandle);
+	// SRVのDescriptorTableの先頭を設定(テクスチャ番号から、TextureManagerにハンドルを聞く)
+	commandList->SetGraphicsRootDescriptorTable(kRootParamTexture, textureManager_->GetSrvHandleGPU(textureIndex_));
 
 	// 描画!(DrawCall/ドローコール)
 	commandList->DrawIndexedInstanced(6, 1, 0, 0, 0);
