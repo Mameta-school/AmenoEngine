@@ -265,6 +265,26 @@ static void Run() {
 			Vector2 spriteSize = target->GetSize();
 			ImGui::DragFloat2("Size##Sprite", &spriteSize.x, 1.0f);
 			target->SetSize(spriteSize);
+
+			Vector2 spriteAnchor = target->GetAnchorPoint();
+			ImGui::DragFloat2("AnchorPoint##Sprite", &spriteAnchor.x, 0.01f, 0.0f, 1.0f);
+			target->SetAnchorPoint(spriteAnchor);
+
+			bool spriteFlipX = target->GetIsFlipX();
+			ImGui::Checkbox("FlipX##Sprite", &spriteFlipX);
+			target->SetIsFlipX(spriteFlipX);
+
+			bool spriteFlipY = target->GetIsFlipY();
+			ImGui::Checkbox("FlipY##Sprite", &spriteFlipY);
+			target->SetIsFlipY(spriteFlipY);
+
+			Vector2 spriteTexLeftTop = target->GetTextureLeftTop();
+			ImGui::DragFloat2("TextureLeftTop##Sprite", &spriteTexLeftTop.x, 1.0f);
+			target->SetTextureLeftTop(spriteTexLeftTop);
+
+			Vector2 spriteTexSize = target->GetTextureSize();
+			ImGui::DragFloat2("TextureSize##Sprite", &spriteTexSize.x, 1.0f);
+			target->SetTextureSize(spriteTexSize);
 		}
 
 		if (ImGui::CollapsingHeader("Sphere Transform")) {

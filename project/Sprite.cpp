@@ -5,6 +5,7 @@
 #include "GraphicsPipeline.h"
 #include "WinApp.h"
 #include <cassert>
+#include <utility>
 
 void Sprite::Initialize(SpriteCommon* spriteCommon, TextureManager* textureManager, uint32_t textureIndex) {
 	assert(spriteCommon);
@@ -16,6 +17,28 @@ void Sprite::Initialize(SpriteCommon* spriteCommon, TextureManager* textureManag
 	CreateVertexData();
 	CreateMaterialData();
 	CreateTransformationMatrixData();
+
+	// 最初は、画像全体を貼る
+	AdjustTextureSize();
+}
+
+void Sprite::SetTextureIndex(uint32_t textureIndex) {
+	textureIndex_ = textureIndex;
+	// 画像が変わったので、切り取り範囲と表示サイズも、画像全体に合わせ直す
+	AdjustTextureSize();
+}
+
+void Sprite::AdjustTextureSize() {
+	// テクスチャの情報(画像のサイズ)を、TextureManager に聞く
+	const DirectX::TexMetadata& metadata = textureManager_->GetMetaData(textureIndex_);
+
+	// 切り取り範囲を、画像全体にする
+	textureLeftTop_ = { 0.0f, 0.0f };
+	textureSize_.x = static_cast<float>(metadata.width);
+	textureSize_.y = static_cast<float>(metadata.height);
+
+	// スプライト自体の大きさも、画像のサイズに合わせる
+	size_ = textureSize_;
 }
 
 void Sprite::CreateVertexData() {
@@ -67,19 +90,43 @@ void Sprite::CreateTransformationMatrixData() {
 }
 
 void Sprite::Update() {
-	// ---------- 表示サイズを頂点に反映する ----------
-	// 左上を原点(0,0)として、右下が size_ になる四角形
-	vertexData_[0].position = { 0.0f, size_.y, 0.0f, 1.0f };	// 左下
-	vertexData_[0].texcoord = { 0.0f, 1.0f };
+	// ---------- アンカーポイントと表示サイズを、頂点の位置に反映する ----------
+	// アンカーポイントの位置が(0,0)になるように、四角形の4辺の位置を決める
+	float left = (0.0f - anchorPoint_.x) * size_.x;
+	float right = (1.0f - anchorPoint_.x) * size_.x;
+	float top = (0.0f - anchorPoint_.y) * size_.y;
+	float bottom = (1.0f - anchorPoint_.y) * size_.y;
+
+	// ---------- 切り取り範囲とフリップを、UV(0.0〜1.0)に反映する ----------
+	const DirectX::TexMetadata& metadata = textureManager_->GetMetaData(textureIndex_);
+	float texWidth = static_cast<float>(metadata.width);
+	float texHeight = static_cast<float>(metadata.height);
+	// ピクセルの値を、画像全体を1.0とした割合に直す
+	float texLeft = textureLeftTop_.x / texWidth;
+	float texRight = (textureLeftTop_.x + textureSize_.x) / texWidth;
+	float texTop = textureLeftTop_.y / texHeight;
+	float texBottom = (textureLeftTop_.y + textureSize_.y) / texHeight;
+	// 左右フリップは、左と右のUVを入れ替える
+	if (isFlipX_) {
+		std::swap(texLeft, texRight);
+	}
+	// 上下フリップは、上と下のUVを入れ替える
+	if (isFlipY_) {
+		std::swap(texTop, texBottom);
+	}
+
+	// ---------- 頂点リソースにデータを書き込む ----------
+	vertexData_[0].position = { left, bottom, 0.0f, 1.0f };	// 左下
+	vertexData_[0].texcoord = { texLeft, texBottom };
 	vertexData_[0].normal = { 0.0f, 0.0f, -1.0f };
-	vertexData_[1].position = { 0.0f, 0.0f, 0.0f, 1.0f };		// 左上
-	vertexData_[1].texcoord = { 0.0f, 0.0f };
+	vertexData_[1].position = { left, top, 0.0f, 1.0f };		// 左上
+	vertexData_[1].texcoord = { texLeft, texTop };
 	vertexData_[1].normal = { 0.0f, 0.0f, -1.0f };
-	vertexData_[2].position = { size_.x, size_.y, 0.0f, 1.0f };	// 右下
-	vertexData_[2].texcoord = { 1.0f, 1.0f };
+	vertexData_[2].position = { right, bottom, 0.0f, 1.0f };	// 右下
+	vertexData_[2].texcoord = { texRight, texBottom };
 	vertexData_[2].normal = { 0.0f, 0.0f, -1.0f };
-	vertexData_[3].position = { size_.x, 0.0f, 0.0f, 1.0f };	// 右上
-	vertexData_[3].texcoord = { 1.0f, 0.0f };
+	vertexData_[3].position = { right, top, 0.0f, 1.0f };		// 右上
+	vertexData_[3].texcoord = { texRight, texTop };
 	vertexData_[3].normal = { 0.0f, 0.0f, -1.0f };
 
 	// インデックスリソースにデータを書き込む

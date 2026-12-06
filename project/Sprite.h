@@ -24,6 +24,11 @@ public:
 	const Vector4& GetColor() const { return materialData_->color; }
 	const Vector2& GetSize() const { return size_; }
 	uint32_t GetTextureIndex() const { return textureIndex_; }
+	const Vector2& GetAnchorPoint() const { return anchorPoint_; }
+	bool GetIsFlipX() const { return isFlipX_; }
+	bool GetIsFlipY() const { return isFlipY_; }
+	const Vector2& GetTextureLeftTop() const { return textureLeftTop_; }
+	const Vector2& GetTextureSize() const { return textureSize_; }
 
 	// ---------- setter ----------
 	void SetPosition(const Vector2& position) { position_ = position; }
@@ -31,7 +36,18 @@ public:
 	void SetColor(const Vector4& color) { materialData_->color = color; }
 	void SetSize(const Vector2& size) { size_ = size; }
 	// このスプライトに貼るテクスチャを、番号で指定する
-	void SetTextureIndex(uint32_t textureIndex) { textureIndex_ = textureIndex; }
+	// (画像が変わるので、切り取り範囲と表示サイズは、画像全体に戻る)
+	void SetTextureIndex(uint32_t textureIndex);
+	// アンカーポイント(0.0〜1.0。0,0なら左上、0.5,0.5なら中心が基準点になる)
+	void SetAnchorPoint(const Vector2& anchorPoint) { anchorPoint_ = anchorPoint; }
+	// 左右反転
+	void SetIsFlipX(bool isFlipX) { isFlipX_ = isFlipX; }
+	// 上下反転
+	void SetIsFlipY(bool isFlipY) { isFlipY_ = isFlipY; }
+	// テクスチャの切り取り範囲(画像上のピクセル。左上の位置)
+	void SetTextureLeftTop(const Vector2& textureLeftTop) { textureLeftTop_ = textureLeftTop; }
+	// テクスチャの切り取り範囲(画像上のピクセル。大きさ)
+	void SetTextureSize(const Vector2& textureSize) { textureSize_ = textureSize; }
 
 private:
 	// 頂点データ作成
@@ -40,6 +56,8 @@ private:
 	void CreateMaterialData();
 	// 座標変換行列データ作成
 	void CreateTransformationMatrixData();
+	// 切り取り範囲と表示サイズを、テクスチャの大きさに合わせる
+	void AdjustTextureSize();
 
 	// 頂点データ(頂点1つ分)
 	struct VertexData {
@@ -90,4 +108,13 @@ private:
 	float rotation_ = 0.0f;
 	// 表示サイズ(ピクセル)
 	Vector2 size_ = { 640.0f, 360.0f };
+	// アンカーポイント(基準点。サイズに対する割合 0.0〜1.0)
+	Vector2 anchorPoint_ = { 0.0f, 0.0f };
+	// 左右フリップ
+	bool isFlipX_ = false;
+	// 上下フリップ
+	bool isFlipY_ = false;
+	// テクスチャの切り取り範囲(画像上のピクセル)
+	Vector2 textureLeftTop_ = { 0.0f, 0.0f };
+	Vector2 textureSize_ = { 100.0f, 100.0f };
 };
