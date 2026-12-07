@@ -47,12 +47,12 @@ void Sprite::CreateVertexData() {
 	vertexResource_ = CreateBufferResource(device, sizeof(VertexData) * 4);
 	indexResource_ = CreateBufferResource(device, sizeof(uint32_t) * 6);
 
-	// VertexBufferView を作成する(値を設定するだけ)
+	// VertexBufferView を作成する
 	vertexBufferView_.BufferLocation = vertexResource_->GetGPUVirtualAddress();
 	vertexBufferView_.SizeInBytes = sizeof(VertexData) * 4;
 	vertexBufferView_.StrideInBytes = sizeof(VertexData);
 
-	// IndexBufferView を作成する(値を設定するだけ)
+	// IndexBufferView を作成する
 	indexBufferView_.BufferLocation = indexResource_->GetGPUVirtualAddress();
 	indexBufferView_.SizeInBytes = sizeof(uint32_t) * 6;
 	indexBufferView_.Format = DXGI_FORMAT_R32_UINT;
@@ -97,7 +97,7 @@ void Sprite::Update() {
 	float top = (0.0f - anchorPoint_.y) * size_.y;
 	float bottom = (1.0f - anchorPoint_.y) * size_.y;
 
-	// ---------- 切り取り範囲とフリップを、UV(0.0〜1.0)に反映する ----------
+	// ---------- 切り取り範囲とフリップを、UVに反映する ----------
 	const DirectX::TexMetadata& metadata = textureManager_->GetMetaData(textureIndex_);
 	float texWidth = static_cast<float>(metadata.width);
 	float texHeight = static_cast<float>(metadata.height);
@@ -138,7 +138,7 @@ void Sprite::Update() {
 	indexData_[5] = 2;
 
 	// ---------- 座標・回転角を行列に反映する ----------
-	// Transform情報を作る(座標と回転角はメンバ変数から)
+	// Transform情報を作る
 	Transform transform;
 	transform.scale = { 1.0f, 1.0f, 1.0f };
 	transform.rotate = { 0.0f, 0.0f, rotation_ };
@@ -154,8 +154,6 @@ void Sprite::Update() {
 
 	transformationMatrixData_->WVP = MathUtility::Multiply(worldMatrix, MathUtility::Multiply(viewMatrix, projectionMatrix));
 	transformationMatrixData_->World = worldMatrix;
-
-	// 色は SetColor で materialData_->color に直接書き込まれているので、ここでの処理は不要
 }
 
 void Sprite::Draw() {
@@ -171,7 +169,7 @@ void Sprite::Draw() {
 	// 座標変換行列CBufferの場所を設定
 	commandList->SetGraphicsRootConstantBufferView(kRootParamTransformation, transformationMatrixResource_->GetGPUVirtualAddress());
 
-	// SRVのDescriptorTableの先頭を設定(テクスチャ番号から、TextureManagerにハンドルを聞く)
+	// SRVのDescriptorTableの先頭を設定
 	commandList->SetGraphicsRootDescriptorTable(kRootParamTexture, textureManager_->GetSrvHandleGPU(textureIndex_));
 
 	// 描画!(DrawCall/ドローコール)

@@ -4,18 +4,16 @@
 #include <wrl.h>
 #include "MathUtility.h"
 
-// 前方宣言(ヘッダーではポインタしか使わないので、インクルードしなくてよい)
 class SpriteCommon;
 class TextureManager;
 
 class Sprite {
 public:
 	// 初期化
-	// textureIndex: TextureManager::Load で受け取った、使うテクスチャの番号
 	void Initialize(SpriteCommon* spriteCommon, TextureManager* textureManager, uint32_t textureIndex);
-	// 更新(メンバ変数の値を見た目に反映する)
+	// 更新
 	void Update();
-	// 描画(このスプライトのテクスチャ番号で描く)
+	// 描画
 	void Draw();
 
 	// ---------- getter ----------
@@ -36,17 +34,16 @@ public:
 	void SetColor(const Vector4& color) { materialData_->color = color; }
 	void SetSize(const Vector2& size) { size_ = size; }
 	// このスプライトに貼るテクスチャを、番号で指定する
-	// (画像が変わるので、切り取り範囲と表示サイズは、画像全体に戻る)
 	void SetTextureIndex(uint32_t textureIndex);
-	// アンカーポイント(0.0〜1.0。0,0なら左上、0.5,0.5なら中心が基準点になる)
+	// アンカーポイント
 	void SetAnchorPoint(const Vector2& anchorPoint) { anchorPoint_ = anchorPoint; }
 	// 左右反転
 	void SetIsFlipX(bool isFlipX) { isFlipX_ = isFlipX; }
 	// 上下反転
 	void SetIsFlipY(bool isFlipY) { isFlipY_ = isFlipY; }
-	// テクスチャの切り取り範囲(画像上のピクセル。左上の位置)
+	// テクスチャの切り取り範囲
 	void SetTextureLeftTop(const Vector2& textureLeftTop) { textureLeftTop_ = textureLeftTop; }
-	// テクスチャの切り取り範囲(画像上のピクセル。大きさ)
+	// テクスチャの切り取り範囲
 	void SetTextureSize(const Vector2& textureSize) { textureSize_ = textureSize; }
 
 private:
@@ -59,7 +56,7 @@ private:
 	// 切り取り範囲と表示サイズを、テクスチャの大きさに合わせる
 	void AdjustTextureSize();
 
-	// 頂点データ(頂点1つ分)
+	// 頂点データ
 	struct VertexData {
 		Vector4 position;
 		Vector2 texcoord;
@@ -80,9 +77,9 @@ private:
 		Matrix4x4 World;
 	};
 
-	// スプライト共通部(借りているだけ。解放しない)
+	// スプライト共通部
 	SpriteCommon* spriteCommon_ = nullptr;
-	// テクスチャ管理(借りているだけ。解放しない)
+	// テクスチャ管理
 	TextureManager* textureManager_ = nullptr;
 
 	// バッファリソース
@@ -100,21 +97,21 @@ private:
 	D3D12_INDEX_BUFFER_VIEW indexBufferView_{};
 
 	// ---------- スプライトの設定項目 ----------
-	// 貼るテクスチャの番号(画像そのものは TextureManager が持つ)
+	// 貼るテクスチャの番号
 	uint32_t textureIndex_ = 0;
-	// 座標(左上の位置。ピクセル)
+	// 座標
 	Vector2 position_ = { 0.0f, 0.0f };
-	// 回転角(Z軸回り。ラジアン)
+	// 回転角
 	float rotation_ = 0.0f;
 	// 表示サイズ(ピクセル)
 	Vector2 size_ = { 640.0f, 360.0f };
-	// アンカーポイント(基準点。サイズに対する割合 0.0〜1.0)
+	// アンカーポイント
 	Vector2 anchorPoint_ = { 0.0f, 0.0f };
 	// 左右フリップ
 	bool isFlipX_ = false;
 	// 上下フリップ
 	bool isFlipY_ = false;
-	// テクスチャの切り取り範囲(画像上のピクセル)
+	// テクスチャの切り取り範囲
 	Vector2 textureLeftTop_ = { 0.0f, 0.0f };
 	Vector2 textureSize_ = { 100.0f, 100.0f };
 };

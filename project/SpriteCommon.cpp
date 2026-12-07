@@ -83,7 +83,7 @@ void SpriteCommon::CreateRootSignature() {
 }
 
 void SpriteCommon::CreateGraphicsPipeline(ShaderCompiler* shaderCompiler) {
-	// 最初にルートシグネチャを作る(PSOの生成に必要なため)
+	// 最初にルートシグネチャを作る
 	CreateRootSignature();
 
 	ID3D12Device* device = dxCommon_->GetDevice();
@@ -106,7 +106,7 @@ void SpriteCommon::CreateGraphicsPipeline(ShaderCompiler* shaderCompiler) {
 	inputLayoutDesc.pInputElementDescs = inputElementDescs;
 	inputLayoutDesc.NumElements = _countof(inputElementDescs);
 
-	// BlendState(通常のαブレンドを1つだけ)
+	// BlendState
 	D3D12_BLEND_DESC blendDesc{};
 	D3D12_RENDER_TARGET_BLEND_DESC& rt = blendDesc.RenderTarget[0];
 	rt.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
@@ -118,12 +118,12 @@ void SpriteCommon::CreateGraphicsPipeline(ShaderCompiler* shaderCompiler) {
 	rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
 	rt.DestBlendAlpha = D3D12_BLEND_ZERO;
 
-	// RasterizerState(スプライトは裏面を消さない)
+	// RasterizerState
 	D3D12_RASTERIZER_DESC rasterizerDesc{};
 	rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
 	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
 
-	// DepthStencilState(深度テストはするが、書き込みはしない)
+	// DepthStencilState
 	D3D12_DEPTH_STENCIL_DESC depthStencilDesc{};
 	depthStencilDesc.DepthEnable = true;
 	depthStencilDesc.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;

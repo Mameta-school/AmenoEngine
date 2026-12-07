@@ -27,6 +27,7 @@
 #include "SpriteCommon.h"
 #include "Sprite.h"
 #include "TextureManager.h"
+#include "Object3dCommon.h"
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
@@ -96,6 +97,9 @@ static void Run() {
 
 	GraphicsPipeline pipeline;
 	pipeline.Initialize(device, &shaderCompiler);
+
+	Object3dCommon object3dCommon;
+	object3dCommon.Initialize(&dxCommon, &shaderCompiler);
 
 	SpriteCommon spriteCommon;
 	spriteCommon.Initialize(&dxCommon, &shaderCompiler);
@@ -375,12 +379,17 @@ static void Run() {
 		// ------------------------------------------
 		//  パーティクル (Particle) の描画
 		// ------------------------------------------
-		particleSystem.Draw(
-			static_cast<BlendMode>(currentBlendMode),
-			material.GetGPUAddress(),
-			directionalLight.GetGPUAddress(),
-			particleTexture
-		);
+		//particleSystem.Draw(
+		//	static_cast<BlendMode>(currentBlendMode),
+		//	material.GetGPUAddress(),
+		//	directionalLight.GetGPUAddress(),
+		//	particleTexture
+		//);
+
+		// ------------------------------------------
+		//  3Dオブジェクト (3dObject) の描画
+		// ------------------------------------------
+		object3dCommon.CommonDrawSetting();
 
 		// ------------------------------------------
 		//  スプライト (Sprite) の描画

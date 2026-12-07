@@ -34,7 +34,7 @@ uint32_t TextureManager::Load(const std::string& filePath) {
 	Microsoft::WRL::ComPtr<ID3D12Resource> intermediate =
 		UploadTextureData(data.resource.Get(), mipImages, device, dxCommon_->GetCommandList());
 
-	// このテクスチャが使うSRVの番号(開始番号 + テクスチャ番号)
+	// このテクスチャが使うSRVの番号
 	uint32_t textureIndex = static_cast<uint32_t>(textures_.size());
 	uint32_t srvIndex = startSrvIndex_ + textureIndex;
 
@@ -47,7 +47,7 @@ uint32_t TextureManager::Load(const std::string& filePath) {
 	device->CreateShaderResourceView(data.resource.Get(), &srvDesc, dxCommon_->GetSrvCPUHandle(srvIndex));
 	data.srvHandleGPU = dxCommon_->GetSrvGPUHandle(srvIndex);
 
-	// 転送コマンドを実行して、終わるまで待つ(その後は中間リソースを捨ててよい)
+	// 転送コマンドを実行して、終わるまで待つ
 	dxCommon_->ExecuteCommandsAndWait();
 
 	// 登録する
