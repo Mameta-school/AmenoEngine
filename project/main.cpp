@@ -28,6 +28,7 @@
 #include "Sprite.h"
 #include "TextureManager.h"
 #include "Object3dCommon.h"
+#include "Object3d.h"
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
@@ -186,6 +187,10 @@ static void Run() {
 	bool useMonsterBall = false;
 	int currentBlendMode = kBlendModeNormal;
 
+	// ---------- 3Dオブジェクト ----------
+	Object3d* object3d = new Object3d();
+	object3d->Initialize(&object3dCommon, textureManager);
+
 	// ---------- ImGui ----------
 	ImGuiManager imGui;
 	imGui.Initialize(&winApp, &dxCommon);
@@ -230,6 +235,9 @@ static void Run() {
 		for (Sprite* s : sprites) {
 			s->Update();
 		}
+
+		// 3Dオブジェクトの更新
+		object3d->Update();
 
 		// 球体の行列更新
 		Matrix4x4 worldMatrixSphere = MathUtility::MakeAffineMatrix(transformSphere.scale, transformSphere.rotate, transformSphere.translate);
@@ -390,6 +398,7 @@ static void Run() {
 		//  3Dオブジェクト (3dObject) の描画
 		// ------------------------------------------
 		object3dCommon.CommonDrawSetting();
+		object3d->Draw();
 
 		// ------------------------------------------
 		//  スプライト (Sprite) の描画
@@ -419,6 +428,7 @@ static void Run() {
 		delete s;
 	}
 	sprites.clear();
+	delete object3d;
 	delete textureManager;
 	delete input;
 	input = nullptr;
