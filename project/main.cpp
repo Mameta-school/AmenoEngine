@@ -30,6 +30,7 @@
 #include "Object3dCommon.h"
 #include "Object3d.h"
 #include "Model.h"
+#include "ModelManager.h"
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
@@ -168,24 +169,36 @@ static void Run() {
 	uint32_t monsterBallIndex = textureManager->Load("resources/monsterBall.png");
 
 	// ---------- 3Dモデルと3Dオブジェクト ----------
-	// モデル(形)は1つだけ作る
-	Model* model = new Model();
-	model->Initialize(&dxCommon, textureManager, "resources", "plane.obj");
+	// モデル(形)は、ModelManager がまとめて管理する。同じファイルは1回しか読まない
+	ModelManager modelManager;
+	modelManager.Initialize(&dxCommon, textureManager);
+	Model* planeModel = modelManager.LoadModel("resources", "plane.obj");
+	Model* fenceModel = modelManager.LoadModel("resources", "fence.obj");
 
-	// 3Dオブジェクト(置き方)を2つ作って、同じモデルを使う
+	// 3Dオブジェクト(置き方)を作る。使うモデルは、1つずつ指定する
+	const uint32_t kNumObjects = 3;
 	std::vector<Object3d*> object3ds;
-	for (uint32_t i = 0; i < 2; ++i) {
+	for (uint32_t i = 0; i < kNumObjects; ++i) {
 		Object3d* newObject = new Object3d();
 		newObject->Initialize(&object3dCommon);
-		newObject->SetModel(model);
+		// 真ん中(1番)だけフェンス、それ以外は平面
+		if (i == 1) {
+			newObject->SetModel(fenceModel);
+		}
+		else {
+			newObject->SetModel(planeModel);
+		}
 		object3ds.push_back(newObject);
 	}
-	// 1つ目: 左に置く
+	// 0番: 平面を左に置く
 	object3ds[0]->SetRotate({ 0.0f, 3.141592f, 0.0f });
-	object3ds[0]->SetTranslate({ -2.0f, 0.0f, 0.0f });
-	// 2つ目: 右に置いて、傾ける
-	object3ds[1]->SetRotate({ 0.0f, 3.141592f, 0.5f });
-	object3ds[1]->SetTranslate({ 2.0f, 0.0f, 0.0f });
+	object3ds[0]->SetTranslate({ -3.0f, 0.0f, 0.0f });
+	// 1番: フェンスを真ん中に置く
+	object3ds[1]->SetRotate({ 0.0f, 3.141592f, 0.0f });
+	object3ds[1]->SetTranslate({ 0.0f, 0.0f, 0.0f });
+	// 2番: 平面を右に置いて、傾ける
+	object3ds[2]->SetRotate({ 0.0f, 3.141592f, 0.5f });
+	object3ds[2]->SetTranslate({ 3.0f, 0.0f, 0.0f });
 
 	// ---------- スプライト(複数枚) ----------
 	const uint32_t kNumSprites = 6;
@@ -467,7 +480,7 @@ static void Run() {
 	dxCommon.Finalize();
 	winApp.Finalize();
 
-	// 借りている側から先に消す(Sprite / Object3d → Model → TextureManager)
+	// 借りている側から先に消す(Sprite / Object3d → ModelManager(Model) → TextureManager)
 	for (Sprite* s : sprites) {
 		delete s;
 	}
@@ -476,7 +489,7 @@ static void Run() {
 		delete o;
 	}
 	object3ds.clear();
-	delete model;
+	modelManager.Finalize();
 	delete textureManager;
 	delete input;
 	input = nullptr;
