@@ -29,6 +29,7 @@
 #include "TextureManager.h"
 #include "Object3dCommon.h"
 #include "Object3d.h"
+#include "Model.h"
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
@@ -166,6 +167,26 @@ static void Run() {
 	uint32_t uvCheckerIndex = textureManager->Load("resources/uvChecker.png");
 	uint32_t monsterBallIndex = textureManager->Load("resources/monsterBall.png");
 
+	// ---------- 3Dモデルと3Dオブジェクト ----------
+	// モデル(形)は1つだけ作る
+	Model* model = new Model();
+	model->Initialize(&dxCommon, textureManager, "resources", "plane.obj");
+
+	// 3Dオブジェクト(置き方)を2つ作って、同じモデルを使う
+	std::vector<Object3d*> object3ds;
+	for (uint32_t i = 0; i < 2; ++i) {
+		Object3d* newObject = new Object3d();
+		newObject->Initialize(&object3dCommon);
+		newObject->SetModel(model);
+		object3ds.push_back(newObject);
+	}
+	// 1つ目: 左に置く
+	object3ds[0]->SetRotate({ 0.0f, 3.141592f, 0.0f });
+	object3ds[0]->SetTranslate({ -2.0f, 0.0f, 0.0f });
+	// 2つ目: 右に置いて、傾ける
+	object3ds[1]->SetRotate({ 0.0f, 3.141592f, 0.5f });
+	object3ds[1]->SetTranslate({ 2.0f, 0.0f, 0.0f });
+
 	// ---------- スプライト(複数枚) ----------
 	const uint32_t kNumSprites = 6;
 	std::vector<Sprite*> sprites;
@@ -186,10 +207,6 @@ static void Run() {
 
 	bool useMonsterBall = false;
 	int currentBlendMode = kBlendModeNormal;
-
-	// ---------- 3Dオブジェクト ----------
-	Object3d* object3d = new Object3d();
-	object3d->Initialize(&object3dCommon, textureManager);
 
 	// ---------- ImGui ----------
 	ImGuiManager imGui;
@@ -237,7 +254,9 @@ static void Run() {
 		}
 
 		// 3Dオブジェクトの更新
-		object3d->Update();
+		for (Object3d* o : object3ds) {
+			o->Update();
+		}
 
 		// 球体の行列更新
 		Matrix4x4 worldMatrixSphere = MathUtility::MakeAffineMatrix(transformSphere.scale, transformSphere.rotate, transformSphere.translate);
@@ -255,8 +274,30 @@ static void Run() {
 			ImGui::Checkbox("DebugCamera (Arrow/WASD/QE)", &useDebugCamera);
 		}
 
+		// ---------- Object3d ----------
+		if (ImGui::CollapsingHeader("Object3d", ImGuiTreeNodeFlags_DefaultOpen)) {
+			for (uint32_t i = 0; i < object3ds.size(); ++i) {
+				ImGui::PushID(int(i));
+				ImGui::Text("Object3d %d", int(i));
+
+				Vector3 objScale = object3ds[i]->GetScale();
+				ImGui::DragFloat3("Scale", &objScale.x, 0.01f);
+				object3ds[i]->SetScale(objScale);
+
+				Vector3 objRotate = object3ds[i]->GetRotate();
+				ImGui::DragFloat3("Rotate", &objRotate.x, 0.01f);
+				object3ds[i]->SetRotate(objRotate);
+
+				Vector3 objTranslate = object3ds[i]->GetTranslate();
+				ImGui::DragFloat3("Translate", &objTranslate.x, 0.01f);
+				object3ds[i]->SetTranslate(objTranslate);
+
+				ImGui::PopID();
+			}
+		}
+
 		// ---------- Sprite ----------
-		if (ImGui::CollapsingHeader("Sprite", ImGuiTreeNodeFlags_DefaultOpen)) {
+		if (ImGui::CollapsingHeader("Sprite")) {
 			// 編集するスプライトを選ぶ
 			ImGui::SliderInt("Index##Sprite", &selectedSprite, 0, int(kNumSprites) - 1);
 			Sprite* target = sprites[selectedSprite];
@@ -318,7 +359,7 @@ static void Run() {
 			ImGui::Combo("Lighting", &material.data->enableLighting, lightingItems, IM_ARRAYSIZE(lightingItems));
 		}
 
-		if (ImGui::CollapsingHeader("Blend", ImGuiTreeNodeFlags_DefaultOpen)) {
+		if (ImGui::CollapsingHeader("Blend")) {
 			const char* blendItems[] = { "None", "Normal", "Add", "Subtract", "Multiply", "Screen" };
 			ImGui::Combo("BlendMode", &currentBlendMode, blendItems, IM_ARRAYSIZE(blendItems));
 		}
@@ -398,7 +439,9 @@ static void Run() {
 		//  3Dオブジェクト (3dObject) の描画
 		// ------------------------------------------
 		object3dCommon.CommonDrawSetting();
-		object3d->Draw();
+		for (Object3d* o : object3ds) {
+			o->Draw();
+		}
 
 		// ------------------------------------------
 		//  スプライト (Sprite) の描画
@@ -424,11 +467,16 @@ static void Run() {
 	dxCommon.Finalize();
 	winApp.Finalize();
 
+	// 借りている側から先に消す(Sprite / Object3d → Model → TextureManager)
 	for (Sprite* s : sprites) {
 		delete s;
 	}
 	sprites.clear();
-	delete object3d;
+	for (Object3d* o : object3ds) {
+		delete o;
+	}
+	object3ds.clear();
+	delete model;
 	delete textureManager;
 	delete input;
 	input = nullptr;

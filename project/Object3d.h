@@ -5,39 +5,33 @@
 #include "MathUtility.h"
 
 class Object3dCommon;
-class TextureManager;
+class Model;
 
+// 3Dオブジェクト(置き方のデータ)。形は Model を借りて描く
 class Object3d
 {
 public:
-	void Initialize(Object3dCommon* object3dCommon, TextureManager* textureManager);
+	void Initialize(Object3dCommon* object3dCommon);
 	void Update();
 	void Draw();
 
+	// ---------- setter ----------
+	// 描画に使うモデルを指定する(借りるだけ。解放はしない)
+	void SetModel(Model* model) { model_ = model; }
+	void SetScale(const Vector3& scale) { transform_.scale = scale; }
+	void SetRotate(const Vector3& rotate) { transform_.rotate = rotate; }
+	void SetTranslate(const Vector3& translate) { transform_.translate = translate; }
+
+	// ---------- getter ----------
+	const Vector3& GetScale() const { return transform_.scale; }
+	const Vector3& GetRotate() const { return transform_.rotate; }
+	const Vector3& GetTranslate() const { return transform_.translate; }
+
 private:
-	// 頂点データ作成
-	void CreateVertexData();
-	// マテリアルデータ作成
-	void CreateMaterialData();
 	// 座標変換行列データ作成
 	void CreateTransformationMatrixData();
 	// 平行光源データ作成
 	void CreateDirectionalLightData();
-
-	// 頂点データ
-	struct VertexData {
-		Vector4 position;
-		Vector2 texcoord;
-		Vector3 normal;
-	};
-
-	// マテリアルデータ
-	struct Material {
-		Vector4 color;
-		int32_t enableLighting;
-		float padding[3];
-		Matrix4x4 uvTransform;
-	};
 
 	// 座標変換行列データ
 	struct TransformationMatrix {
@@ -52,45 +46,20 @@ private:
 		float intensity;
 	};
 
-	struct MaterialData {
-		std::string textureFilePath;
-		uint32_t textureIndex = 0;
-	};
-
-	struct ModelData {
-		std::vector<VertexData> vertices;
-		MaterialData material;
-	};
-
-	// オブジェクトの位置・回転・拡大
-	Transform transform_;
-	// カメラの位置・回転・拡大
-	Transform cameraTransform_;
+	// 3dオブジェクト共通部(借りているだけ)
+	Object3dCommon* object3dCommon_ = nullptr;
+	// モデル(借りているだけ)
+	Model* model_ = nullptr;
 
 	// バッファリソース
-	Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource_;
-	Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
 	Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResource_;
 	Microsoft::WRL::ComPtr<ID3D12Resource> directionalLightResource_;
 	// バッファリソース内のデータを指すポインタ
-	VertexData* vertexData_ = nullptr;
-	Material* materialData_ = nullptr;
 	TransformationMatrix* transformationMatrixData_ = nullptr;
 	DirectionalLight* directionalLightData_ = nullptr;
-	// バッファリソースの使い道を補足するバッファビュー
-	D3D12_VERTEX_BUFFER_VIEW vertexBufferView_;
 
-	// 3dオブジェクト共通部
-	Object3dCommon* object3dCommon_ = nullptr;
-	// テクスチャ管理
-	TextureManager* textureManager_ = nullptr;
-
-	// objファイルのデータ
-	ModelData modelData_;
-
-	// .mtlファイルの読み取り
-	static MaterialData LoadMaterialTempFile(const std::string& directoryPath, const std::string& filename);
-	// .objファイルの読み取り
-	static ModelData LoadObjFile(const std::string& directoryPath, const std::string& filename);
+	// オブジェクトの位置・回転・拡大
+	Transform transform_{};
+	// カメラの位置・回転・拡大
+	Transform cameraTransform_{};
 };
-
