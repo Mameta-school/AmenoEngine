@@ -1,9 +1,9 @@
 #include "ImGuiManager.h"
 
 #ifdef USE_IMGUI
-#include "externals/imgui/imgui.h"
-#include "externals/imgui/imgui_impl_dx12.h"
-#include "externals/imgui/imgui_impl_win32.h"
+#include "imgui.h"
+#include "imgui_impl_dx12.h"
+#include "imgui_impl_win32.h"
 #endif
 
 void ImGuiManager::Initialize([[maybe_unused]] WinApp* winApp, [[maybe_unused]] DirectXCommon* dxCommon) {
@@ -12,16 +12,18 @@ void ImGuiManager::Initialize([[maybe_unused]] WinApp* winApp, [[maybe_unused]] 
 	ImGui::CreateContext();
 	ImGui::StyleColorsDark();
 	ImGui_ImplWin32_Init(winApp->GetHwnd());
+
+	// 初期化に必要な情報を、まとめて構造体に入れる
+	ImGui_ImplDX12_InitInfo initInfo = {};
+	initInfo.Device = dxCommon->GetDevice();
+	initInfo.CommandQueue = dxCommon->GetCommandQueue();
+	initInfo.NumFramesInFlight = DirectXCommon::kBackBufferCount;
+	initInfo.RTVFormat = DirectXCommon::kRtvFormat;
+	initInfo.SrvDescriptorHeap = dxCommon->GetSrvDescriptorHeap();
 	// SRVヒープの先頭(index 0)をImGuiが使う
-	ImGui_ImplDX12_Init(
-		dxCommon->GetDevice(),
-		DirectXCommon::kBackBufferCount,
-		DirectXCommon::kRtvFormat,
-		dxCommon->GetSrvDescriptorHeap(),
-		dxCommon->GetSrvCPUHandle(0),
-		dxCommon->GetSrvGPUHandle(0));
-	ImGuiIO& io = ImGui::GetIO();
-	io.Fonts->Build();
+	initInfo.LegacySingleSrvCpuDescriptor = dxCommon->GetSrvCPUHandle(0);
+	initInfo.LegacySingleSrvGpuDescriptor = dxCommon->GetSrvGPUHandle(0);
+	ImGui_ImplDX12_Init(&initInfo);
 #endif
 }
 
