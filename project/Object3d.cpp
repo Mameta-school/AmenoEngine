@@ -2,7 +2,7 @@
 #include "Object3dCommon.h"
 #include "Model.h"
 #include "ResourceUtility.h"
-#include "GraphicsPipeline.h"	// kRootParam... の番号
+#include "GraphicsPipeline.h"
 #include "WinApp.h"
 #include <cassert>
 

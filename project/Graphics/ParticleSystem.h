@@ -9,13 +9,15 @@
 #include "ShaderCompiler.h"
 #include "MathUtility.h"
 
+class SrvManager;
+
 // パーティクル全体を管理するクラス
 class ParticleSystem {
 public:
 	static constexpr uint32_t kNumMaxInstance = 30;
 
 	// srvIndex: Instancing用SRVを作るSRVヒープの番号
-	void Initialize(DirectXCommon* dxCommon, ShaderCompiler* shaderCompiler, uint32_t srvIndex);
+	void Initialize(DirectXCommon* dxCommon, ShaderCompiler* shaderCompiler, SrvManager* srvManager);
 	// 毎フレーム呼ぶ。粒を動かして、GPU用バッファに書き込む
 	void Update(const Matrix4x4& view, const Matrix4x4& proj);
 	// 描画する

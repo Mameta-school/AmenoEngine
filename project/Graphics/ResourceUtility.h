@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 #include "externals/DirectXTex/DirectXTex.h"
-#include "MathUtility.h"	// VertexData
+#include "MathUtility.h"
 
 // ---- バッファ ----
 // Uploadヒープ上のバッファリソースを作る

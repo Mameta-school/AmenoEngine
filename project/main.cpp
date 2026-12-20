@@ -26,6 +26,7 @@
 #include "ParticleSystem.h"
 #include "SpriteCommon.h"
 #include "Sprite.h"
+#include "SrvManager.h"
 #include "TextureManager.h"
 #include "Object3dCommon.h"
 #include "Object3d.h"
@@ -85,6 +86,10 @@ static void Run() {
 	ID3D12Device* device = dxCommon.GetDevice();
 	ID3D12GraphicsCommandList* commandList = dxCommon.GetCommandList();
 
+	// SRVヒープの管理(0番はImGuiが使うので予約して、1番から確保する)
+	SrvManager srvManager;
+	srvManager.Initialize(&dxCommon, 1);
+
 	Input* input = new Input();
 	input->Initialize(&winApp);
 
@@ -96,7 +101,7 @@ static void Run() {
 	shaderCompiler.Initialize();
 
 	ParticleSystem particleSystem;
-	particleSystem.Initialize(&dxCommon, &shaderCompiler, 3);
+	particleSystem.Initialize(&dxCommon, &shaderCompiler, &srvManager);
 
 	GraphicsPipeline pipeline;
 	pipeline.Initialize(device, &shaderCompiler);
@@ -161,9 +166,9 @@ static void Run() {
 	int selectedSprite = 0;
 
 	// ---------- テクスチャ ----------
-	// SRVヒープの0番はImGui、3番はParticleSystemが使うので、4番から使う
+	// SRVの番号は、SrvManager が確保するので、ここでは決めない
 	TextureManager* textureManager = new TextureManager();
-	textureManager->Initialize(&dxCommon, 4);
+	textureManager->Initialize(&dxCommon, &srvManager);
 	// 読み込むとテクスチャ番号が返ってくる(同じ画像を2回読んでも、同じ番号が返る)
 	uint32_t uvCheckerIndex = textureManager->Load("resources/uvChecker.png");
 	uint32_t monsterBallIndex = textureManager->Load("resources/monsterBall.png");

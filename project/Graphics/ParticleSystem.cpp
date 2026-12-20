@@ -1,9 +1,10 @@
 #include "ParticleSystem.h"
 #include "ModelLoader.h"
+#include "SrvManager.h"
 #include <cassert>
 #include <cmath>
 
-void ParticleSystem::Initialize(DirectXCommon* dxCommon, ShaderCompiler* shaderCompiler, uint32_t srvIndex) {
+void ParticleSystem::Initialize(DirectXCommon* dxCommon, ShaderCompiler* shaderCompiler, SrvManager* srvManager) {
 	assert(dxCommon);
 	dxCommon_ = dxCommon;
 	ID3D12Device* device = dxCommon_->GetDevice();
@@ -24,17 +25,10 @@ void ParticleSystem::Initialize(DirectXCommon* dxCommon, ShaderCompiler* shaderC
 		instancingData_[i].color = { 1.0f, 1.0f, 1.0f, 1.0f };
 	}
 
-	// StructuredBuffer用のSRV
-	D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
-	srvDesc.Format = DXGI_FORMAT_UNKNOWN;
-	srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-	srvDesc.ViewDimension = D3D12_SRV_DIMENSION_BUFFER;
-	srvDesc.Buffer.FirstElement = 0;
-	srvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_NONE;
-	srvDesc.Buffer.NumElements = kNumMaxInstance;
-	srvDesc.Buffer.StructureByteStride = sizeof(ParticleForGPU);
-	device->CreateShaderResourceView(instancingResource_.Get(), &srvDesc, dxCommon_->GetSrvCPUHandle(srvIndex));
-	instancingSrvHandleGPU_ = dxCommon_->GetSrvGPUHandle(srvIndex);
+	// SRVヒープの空き番号をもらって、StructuredBuffer用のSRVを作る
+	uint32_t srvIndex = srvManager->Allocate();
+	srvManager->CreateSRVForStructuredBuffer(srvIndex, instancingResource_.Get(), kNumMaxInstance, sizeof(ParticleForGPU));
+	instancingSrvHandleGPU_ = srvManager->GetGPUDescriptorHandle(srvIndex);
 
 	// 乱数の準備と、粒の初期化
 	std::random_device seedGenerator;

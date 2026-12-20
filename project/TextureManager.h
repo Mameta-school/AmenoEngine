@@ -8,14 +8,19 @@
 #include "DirectXCommon.h"
 #include "ResourceUtility.h"
 
+class SrvManager;
+
+// テクスチャを1か所で読み込んで管理するクラス
+// スプライトも3Dモデルも、ここから番号でテクスチャを借りて使う
 class TextureManager {
 public:
 	// 管理できるテクスチャの最大数
 	static constexpr uint32_t kMaxTextures = 64;
 
-	// startSrvIndex: テクスチャ用に使い始めるSRVヒープの番号
-	void Initialize(DirectXCommon* dxCommon, uint32_t startSrvIndex);
+	// SRVの番号は、SrvManager が確保するので、ここでは決めない
+	void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager);
 
+	// 画像を読み込んで、テクスチャ番号を返す
 	uint32_t Load(const std::string& filePath);
 
 	// テクスチャ番号から、シェーダーに渡すためのSRVハンドルを取得する
@@ -29,13 +34,13 @@ private:
 		std::string filePath;
 		DirectX::TexMetadata metadata;
 		Microsoft::WRL::ComPtr<ID3D12Resource> resource;
-		D3D12_GPU_DESCRIPTOR_HANDLE srvHandleGPU{};
+		// SrvManager から確保した、SRVヒープの番号
+		uint32_t srvIndex = 0;
 	};
 
 	// 借りているだけ(解放しない)
 	DirectXCommon* dxCommon_ = nullptr;
-	// テクスチャ用に使い始めるSRVの番号
-	uint32_t startSrvIndex_ = 0;
+	SrvManager* srvManager_ = nullptr;
 	// 読み込んだテクスチャ(配列の添字がテクスチャ番号)
 	std::vector<TextureData> textures_;
 	// 画像のパス → テクスチャ番号(同じ画像を2回読まないための索引)
