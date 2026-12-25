@@ -3,11 +3,11 @@
 #include "WinApp.h"
 #include "DirectXCommon.h"
 
-// ImGuiの初期化・フレーム開始/終了・描画をまとめたクラス
-// USE_IMGUI が定義されていないときは、すべて何もしない
+class SrvManager;
+
 class ImGuiManager {
 public:
-	void Initialize(WinApp* winApp, DirectXCommon* dxCommon);
+	void Initialize(WinApp* winApp, DirectXCommon* dxCommon, SrvManager* srvManager);
 	void Finalize();
 	// フレーム開始(ImGui::NewFrame)。ImGuiのウィジェットを書く前に呼ぶ
 	void Begin();

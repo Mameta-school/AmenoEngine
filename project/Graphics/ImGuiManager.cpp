@@ -1,6 +1,7 @@
 #include "ImGuiManager.h"
 #include "WinApp.h"
 #include "DirectXCommon.h"
+#include "SrvManager.h"
 
 #ifdef USE_IMGUI
 #include "imgui.h"
@@ -8,7 +9,7 @@
 #include "imgui_impl_win32.h"
 #endif
 
-void ImGuiManager::Initialize([[maybe_unused]] WinApp* winApp, [[maybe_unused]] DirectXCommon* dxCommon) {
+void ImGuiManager::Initialize([[maybe_unused]] WinApp* winApp, [[maybe_unused]] DirectXCommon* dxCommon, [[maybe_unused]] SrvManager* srvManager) {
 #ifdef USE_IMGUI
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
@@ -22,9 +23,10 @@ void ImGuiManager::Initialize([[maybe_unused]] WinApp* winApp, [[maybe_unused]] 
 	initInfo.NumFramesInFlight = DirectXCommon::kBackBufferCount;
 	initInfo.RTVFormat = DirectXCommon::kRtvFormat;
 	initInfo.SrvDescriptorHeap = dxCommon->GetSrvDescriptorHeap();
-	// SRVヒープの先頭(0番)をImGuiが使う(SrvManager では、0番を予約してある)
-	initInfo.LegacySingleSrvCpuDescriptor = dxCommon->GetSrvCPUHandle(0);
-	initInfo.LegacySingleSrvGpuDescriptor = dxCommon->GetSrvGPUHandle(0);
+	// ImGuiが使うSRVの番号も、テクスチャと同じく SrvManager から確保する(SRVヒープを共有する)
+	uint32_t srvIndex = srvManager->Allocate();
+	initInfo.LegacySingleSrvCpuDescriptor = srvManager->GetCPUDescriptorHandle(srvIndex);
+	initInfo.LegacySingleSrvGpuDescriptor = srvManager->GetGPUDescriptorHandle(srvIndex);
 	ImGui_ImplDX12_Init(&initInfo);
 #endif
 }

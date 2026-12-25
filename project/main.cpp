@@ -86,9 +86,9 @@ static void Run() {
 	ID3D12Device* device = dxCommon.GetDevice();
 	ID3D12GraphicsCommandList* commandList = dxCommon.GetCommandList();
 
-	// SRVヒープの管理(0番はImGuiが使うので予約して、1番から確保する)
+	// SRVヒープの管理(ImGuiもテクスチャも、ここから番号をもらう)
 	SrvManager srvManager;
-	srvManager.Initialize(&dxCommon, 1);
+	srvManager.Initialize(&dxCommon, 0);
 
 	Input* input = new Input();
 	input->Initialize(&winApp);
@@ -228,7 +228,7 @@ static void Run() {
 
 	// ---------- ImGui ----------
 	ImGuiManager imGui;
-	imGui.Initialize(&winApp, &dxCommon);
+	imGui.Initialize(&winApp, &dxCommon, &srvManager);
 
 	// ===============================================
 	//  ゲームループ
@@ -510,7 +510,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	SetUnhandledExceptionFilter(ExportDump);
 	Logger::Initialize();
 
-	// ComPtrなどはRun()を抜けるときに解放される(CoUninitializeより前)
 	Run();
 
 	CoUninitialize();
