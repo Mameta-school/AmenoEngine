@@ -1,4 +1,6 @@
 #include "ImGuiManager.h"
+#include "WinApp.h"
+#include "DirectXCommon.h"
 
 #ifdef USE_IMGUI
 #include "imgui.h"
@@ -13,14 +15,14 @@ void ImGuiManager::Initialize([[maybe_unused]] WinApp* winApp, [[maybe_unused]] 
 	ImGui::StyleColorsDark();
 	ImGui_ImplWin32_Init(winApp->GetHwnd());
 
-	// 初期化に必要な情報を、まとめて構造体に入れる
+	// 初期化に必要な情報を、まとめて構造体に入れる(新しいImGuiの書き方)
 	ImGui_ImplDX12_InitInfo initInfo = {};
 	initInfo.Device = dxCommon->GetDevice();
 	initInfo.CommandQueue = dxCommon->GetCommandQueue();
 	initInfo.NumFramesInFlight = DirectXCommon::kBackBufferCount;
 	initInfo.RTVFormat = DirectXCommon::kRtvFormat;
 	initInfo.SrvDescriptorHeap = dxCommon->GetSrvDescriptorHeap();
-	// SRVヒープの先頭(index 0)をImGuiが使う
+	// SRVヒープの先頭(0番)をImGuiが使う(SrvManager では、0番を予約してある)
 	initInfo.LegacySingleSrvCpuDescriptor = dxCommon->GetSrvCPUHandle(0);
 	initInfo.LegacySingleSrvGpuDescriptor = dxCommon->GetSrvGPUHandle(0);
 	ImGui_ImplDX12_Init(&initInfo);
